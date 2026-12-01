@@ -24,7 +24,7 @@ jobs:
 
           # Latest-supported Elixir/OTP versions.
           - elixir: "1.17.3"
-            otp: "27.1"
+            otp: "27"
             lint: lint
             coverage: coverage
     steps:
