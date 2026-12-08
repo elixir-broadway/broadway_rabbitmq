@@ -229,6 +229,21 @@ defmodule BroadwayRabbitMQ.ProducerTest do
     end
   end
 
+  defmodule FailingCustomPool do
+    @behaviour BroadwayRabbitMQ.ChannelPool
+
+    @impl true
+    def checkout_channel(parent) do
+      send(parent, :checkout_channel_failed)
+      {:error, %RuntimeError{message: "pool has no connection"}}
+    end
+
+    @impl true
+    def checkin_channel(_parent, _channel) do
+      :ok
+    end
+  end
+
   test "raise an ArgumentError with proper message when client options are invalid" do
     message = ~r/invalid value for :queue option: expected string, got: nil/
 
@@ -815,6 +830,25 @@ defmodule BroadwayRabbitMQ.ProducerTest do
       assert_receive {:checkin_channel_called, ^new_channel}
 
       stop_broadway(broadway)
+    end
+
+    test "backs off when the pool fails to check out a channel" do
+      log =
+        capture_log(fn ->
+          broadway =
+            start_broadway(
+              connection: {:custom_pool, FailingCustomPool, self()},
+              client: BroadwayRabbitMQ.AmqpClient,
+              after_connect: fn _channel -> :ok end
+            )
+
+          assert_receive :checkout_channel_failed
+          assert_receive :checkout_channel_failed
+          stop_broadway(broadway)
+        end)
+
+      assert log =~ "Cannot connect to RabbitMQ broker: %RuntimeError{"
+      refute log =~ "Crashing"
     end
   end
 
