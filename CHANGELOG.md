@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.3 (2026-12-10)
+
+  * Back off on any authentication failure, unreachable host, or custom pool exception.
+
 ## v0.8.2 (2024-11-12)
 
   * Add support to AMQP 4.0
