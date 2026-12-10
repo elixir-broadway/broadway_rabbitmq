@@ -801,6 +801,9 @@ defmodule BroadwayRabbitMQ.Producer do
            ] ->
         handle_backoff(state)
 
+      exception when is_exception(exception) ->
+        handle_backoff(state)
+
       _other ->
         _ = Logger.error("Crashing because of unexpected error when connecting to RabbitMQ")
         raise "unexpected error when connecting to RabbitMQ broker"
